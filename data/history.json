@@ -187,5 +187,23 @@
     "refiMonthlySavings": -106.5,
     "refiBreakevenMonths": null,
     "refiClosingCosts": 10602.5
+  },
+  {
+    "date": "2026-11-25",
+    "rate30yr": "7.21",
+    "rate15yr": "6.54",
+    "rate5arm": null,
+    "rateFha": null,
+    "source30yr": "FRED/Freddie Mac",
+    "source5arm": null,
+    "analysis": null,
+    "outlook": null,
+    "yourRate": 6.99,
+    "loanBalance": 530125.23,
+    "refiSpread": -0.22,
+    "refiVerdict": "hold",
+    "refiMonthlySavings": -81.4,
+    "refiBreakevenMonths": null,
+    "refiClosingCosts": 10602.5
   }
 ]
