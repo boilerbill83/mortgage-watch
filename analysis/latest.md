@@ -1,3 +1,3 @@
 Survey: 2026-12-10
-Analysis: The Freddie Mac 30-year fixed averaged 7.23% this week, up 0.02% from 7.21%, and the 15-year edged up to 6.51% from 6.50%. Rates have held between 7.21% and 7.28% for four weeks, after a jump from 7.11% to 7.28% in mid-November.
-Outlook: Rates are flat and still above your 6.99% loan, so there is no refinance case yet.
+Analysis: The Fed raised its target rate 25 basis points to 4.00%-4.25% on Dec 9 in a unanimous vote, its second hike this year, and its December projections point to about 4.6% by the end of 2027, so more hikes are possible. Mortgage rates barely moved: the 30-year fixed averaged 7.23% (up 0.02%) and the 15-year 6.51%, because the 10-year Treasury yield, which mortgage rates track more closely than the Fed rate, was already near 5% and eased to roughly 4.9% from about 5.1% a week earlier.
+Outlook: The market is 0.24% above your 6.99% loan and would need to fall to about 6.24% to hit your 0.75% refi threshold, so hold; a lasting drop in the 10-year yield is what would change that.
