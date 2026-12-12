@@ -2,14 +2,13 @@
 /**
  * fetch-and-notify.js
  * 1. Fetches 30yr + 15yr fixed from FRED API (Freddie Mac authoritative data)
- * 2. Fetches 5/1 ARM + FHA + analysis via Anthropic API + web search (optional —
- *    SMS still sends with just FRED data + refi status if this fails)
+ * 2. Reads the weekly market analysis from analysis/latest.md (falls back to a
+ *    plain summary of the rate changes when missing or stale)
  * 3. Computes 7/14/30-day changes from FRED historical data directly
  * 4. Computes refi breakeven against your own loan (data/mortgage-config.json)
  * 5. Sends SMS via Twilio
  */
 
-import Anthropic from '@anthropic-ai/sdk';
 import twilio from 'twilio';
 import fs from 'fs';
 import path from 'path';
@@ -64,45 +63,33 @@ function formatChange(current, previous) {
   return `${sign}${Math.abs(diff).toFixed(2)}%`;
 }
 
-// ── 2. Fetch ARM, FHA + analysis via Anthropic web search ────────────────────
+// ── 2. Weekly analysis from a file committed in the repo ─────────────────────
+// analysis/latest.md is written each week (after Freddie Mac publishes on
+// Thursday). Format:
+//   Survey: YYYY-MM-DD        <- Freddie Mac survey date the text covers
+//   Analysis: 2-3 sentences
+//   Outlook: 1 sentence
+// It is used only when its survey date matches the latest FRED survey;
+// otherwise we fall back to a plain summary built from the rate changes.
 
-async function fetchAIRates() {
-  const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+const ANALYSIS_PATH = path.join(__dirname, '..', 'analysis', 'latest.md');
 
-  const today = new Date().toLocaleDateString('en-US', {
-    weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
-  });
-
-  const prompt = `Today is ${today}. Search the web for the most current US mortgage rates for these two specific products: 5/1 ARM and FHA 30-year fixed. Also write a brief market analysis.
-
-Respond with ONLY a single valid JSON object, no markdown, no preamble:
-{
-  "5arm": { "rate": "X.XX", "change": "brief note e.g. up 0.03% this week" },
-  "fha":  { "rate": "X.XX", "change": "brief note" },
-  "analysis": "2-3 plain-language sentences on what is driving mortgage rates right now (Fed policy, bond yields, inflation).",
-  "outlook": "1 sentence: should a buyer consider locking now or waiting?"
-}
-Rate values must be numeric strings like "6.81" with no % symbol.`;
-
-  const response = await client.messages.create({
-    model: 'claude-sonnet-4-5',
-    max_tokens: 800,
-    tools: [{ type: 'web_search_20250305', name: 'web_search' }],
-    messages: [{ role: 'user', content: prompt }]
-  });
-
-  let jsonText = '';
-  for (const block of response.content) {
-    if (block.type === 'text') jsonText = block.text;
+function loadAnalysis(surveyDate) {
+  if (!fs.existsSync(ANALYSIS_PATH)) return null;
+  const text = fs.readFileSync(ANALYSIS_PATH, 'utf8');
+  const field = name => text.match(new RegExp(`^${name}:\\s*(.+)$`, 'mi'))?.[1].trim();
+  const survey = field('Survey');
+  const analysis = field('Analysis');
+  if (!survey || !analysis) return null;
+  if (survey !== surveyDate) {
+    console.log(`analysis/latest.md is for ${survey}, latest survey is ${surveyDate} — using fallback.`);
+    return null;
   }
-  if (!jsonText) throw new Error('No text block in Anthropic response');
+  return { analysis, outlook: field('Outlook') || null };
+}
 
-  const match = jsonText.match(/\{[\s\S]*\}/);
-  if (!match) throw new Error('No JSON found in Anthropic response');
-
-  const parsed = JSON.parse(match[0]);
-  if (!parsed['5arm'] || !parsed['fha']) throw new Error('Missing ARM/FHA data in response');
-  return parsed;
+function fallbackAnalysis(rate30, c7, c30) {
+  return `30yr fixed is ${rate30.toFixed(2)}% (${c7} over 7d, ${c30} over 30d).`;
 }
 
 // ── 3. Refi breakeven vs. your own loan ───────────────────────────────────────
@@ -187,17 +174,15 @@ function buildSMS({ obs30, obs15, aiData, refi, mortgageConfig }) {
     ``,
     `30yr fixed: ${rate30.toFixed(2)}%`,
     `15yr fixed: ${rate15.toFixed(2)}%`,
-    aiData ? `5/1 ARM:    ${aiData['5arm'].rate}%` : null,
-    aiData ? `FHA 30yr:   ${aiData['fha'].rate}%` : null,
     ``,
     `30yr changes:`,
     `  7d:  ${c7}`,
     `  14d: ${c14}`,
     `  30d: ${c30}`,
     ``,
-    aiData ? aiData.analysis : `(Market analysis unavailable this week — Anthropic API call failed.)`,
+    aiData ? aiData.analysis : fallbackAnalysis(rate30, c7, c30),
     ``,
-    aiData ? `Outlook: ${aiData.outlook}` : null,
+    aiData?.outlook ? `Outlook: ${aiData.outlook}` : null,
     buildRefiBlock(refi, mortgageConfig),
     ``,
     `Dashboard: ${DASHBOARD_URL}`
@@ -221,10 +206,10 @@ function saveHistory({ obs30, obs15, aiData, refi, mortgageConfig }) {
       date: latest30.date,
       rate30yr: latest30.value,
       rate15yr: latest15.value,
-      rate5arm: aiData ? aiData['5arm'].rate : null,
-      rateFha:  aiData ? aiData['fha'].rate : null,
+      rate5arm: null,
+      rateFha:  null,
       source30yr: 'FRED/Freddie Mac',
-      source5arm: aiData ? 'AI web search' : null,
+      source5arm: null,
       analysis: aiData ? aiData.analysis : null,
       outlook: aiData ? aiData.outlook : null,
       ...(refi ? {
@@ -271,14 +256,8 @@ async function main() {
   console.log(`30yr: ${getLatest(obs30).value}% (survey: ${getLatest(obs30).date})`);
   console.log(`15yr: ${getLatest(obs15).value}% (survey: ${getLatest(obs15).date})`);
 
-  console.log('Fetching ARM/FHA + analysis via Anthropic…');
-  let aiData = null;
-  try {
-    aiData = await fetchAIRates();
-    console.log(`5/1 ARM: ${aiData['5arm'].rate}%, FHA: ${aiData['fha'].rate}%`);
-  } catch (err) {
-    console.error('Anthropic call failed, continuing without ARM/FHA/analysis:', err.message);
-  }
+  const aiData = loadAnalysis(getLatest(obs30).date);
+  console.log(aiData ? 'Using analysis/latest.md' : 'No current analysis file — using fallback summary.');
 
   const mortgageConfig = loadMortgageConfig();
   const refi = mortgageConfig ? computeRefi(parseFloat(getLatest(obs30).value), mortgageConfig) : null;

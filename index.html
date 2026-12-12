@@ -372,7 +372,7 @@ function renderRates(entry) {
 
   document.getElementById('analysisContent').innerHTML = entry.analysis
     ? `<p>${entry.analysis}</p>${entry.outlook ? `<p><strong>Outlook:</strong> ${entry.outlook}</p>` : ''}`
-    : `<p style="color:var(--muted);">No analysis recorded for this entry (Anthropic call may have failed).</p>`;
+    : `<p style="color:var(--muted);">No analysis recorded for this entry (no analysis file for that week).</p>`;
 }
 
 function renderRefi(entry) {

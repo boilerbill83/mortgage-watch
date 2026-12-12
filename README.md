@@ -30,7 +30,6 @@ Add these secrets:
 
 | Secret name | Where to find it |
 |---|---|
-| `ANTHROPIC_API_KEY` | console.anthropic.com → API Keys |
 | `FRED_API_KEY` | fred.stlouisfed.org → My Account → API Keys (free) |
 | `TWILIO_ACCOUNT_SID` | Twilio Console dashboard |
 | `TWILIO_AUTH_TOKEN` | Twilio Console dashboard |
