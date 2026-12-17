@@ -1,3 +1,3 @@
-Survey: 2026-12-10
-Analysis: The Fed raised rates 0.25% to 4.00%-4.25% on Dec 9 and signaled more hikes. Mortgage rates barely moved because the 10-year Treasury, which they track, eased to about 4.9%.
-Outlook: Hold: you'd need about 6.24% to refinance from 6.99%.
+Survey: 2026-12-17
+Analysis: Mortgage rates fell 0.08% to 7.15%, a one-month low, even though the Fed signaled two more hikes in 2027 after raising rates Dec 9. The 10-year Treasury held near 4.9%-5.0%, so the drop looks modest rather than a trend.
+Outlook: Hold: 7.15% is 0.16% above your 6.99%; you'd need about 6.24% to refinance.
