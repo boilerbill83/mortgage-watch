@@ -259,5 +259,23 @@
     "refiMonthlySavings": -62.85,
     "refiBreakevenMonths": null,
     "refiClosingCosts": 10602.5
+  },
+  {
+    "date": "2026-12-24",
+    "rate30yr": "7.21",
+    "rate15yr": "6.59",
+    "rate5arm": null,
+    "rateFha": null,
+    "source30yr": "FRED/Freddie Mac",
+    "source5arm": null,
+    "analysis": "Mortgage rates rose 0.06% to 7.21% as the 10-year Treasury held just above 5% after hotter inflation: November PCE ran 3.8%, with core at a three-year high of 3.4%. That keeps pressure on the Fed, which signaled at least two more hikes in 2027.",
+    "outlook": "Hold: 7.21% is 0.22% above your 6.99%; you'd need about 6.24% to refinance.",
+    "yourRate": 6.99,
+    "loanBalance": 530125.23,
+    "refiSpread": -0.22,
+    "refiVerdict": "hold",
+    "refiMonthlySavings": -84.3,
+    "refiBreakevenMonths": null,
+    "refiClosingCosts": 10602.5
   }
 ]
